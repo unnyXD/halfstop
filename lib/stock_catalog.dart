@@ -41,6 +41,9 @@ class Stock {
     required this.stage,
     required this.support,
     required this.category,
+    this.type = '',
+    this.channelModel = '',
+    this.use = '',
   });
 
   final String id;
@@ -48,6 +51,43 @@ class Stock {
   final String stage;
   final String support;
   final StockCategory category;
+
+  /// `negative` or `positive`, straight from the profile.
+  final String type;
+
+  /// `color` or `monochrome`.
+  final String channelModel;
+
+  /// `still` or `cine`.
+  final String use;
+
+  /// What the stock is, in the words a shelf would use.
+  String get kindLabel {
+    final cine = use == 'cine';
+    final mono = channelModel == 'monochrome';
+    switch (category) {
+      case StockCategory.shootFilm:
+        if (mono) return cine ? '黑白电影卷' : '黑白负片';
+        if (type == 'positive') return '彩色反转片';
+        return cine ? '彩色电影负片' : '彩色负片';
+      case StockCategory.paper:
+        return '相纸';
+      case StockCategory.printFilm:
+        return '拷贝片';
+    }
+  }
+
+  /// The rated speed where the name carries one: `C200` → `200`, `Vision3
+  /// 500T` → `500T`. Read, not invented.
+  String? get speedLabel {
+    final match = RegExp(r'(\d{2,4})[A-Z]?\b').firstMatch(name);
+    return match?.group(0);
+  }
+
+  String get metaLabel {
+    final speed = speedLabel;
+    return speed == null ? kindLabel : '$kindLabel · ISO $speed';
+  }
 
   /// True for stocks that go in the camera.
   bool get isFilm => category == StockCategory.shootFilm;
@@ -84,6 +124,9 @@ Future<List<Stock>> loadStocks(String resourcesDir) async {
         name: name,
         stage: _stringField(head, 'stage'),
         support: _stringField(head, 'support'),
+        type: _stringField(head, 'type'),
+        channelModel: _stringField(head, 'channel_model'),
+        use: _stringField(head, 'use'),
         derivedFrom: _stringField(head, 'derived_from'),
       ));
     } catch (_) {
@@ -98,6 +141,9 @@ Future<List<Stock>> loadStocks(String resourcesDir) async {
     if (base == null) continue;
     entry.stage ??= base.stage;
     entry.support ??= base.support;
+    entry.type ??= base.type;
+    entry.channelModel ??= base.channelModel;
+    entry.use ??= base.use;
   }
 
   final stocks = <Stock>[
@@ -109,6 +155,9 @@ Future<List<Stock>> loadStocks(String resourcesDir) async {
           stage: entry.stage!,
           support: entry.support ?? '',
           category: entry.category!,
+          type: entry.type ?? '',
+          channelModel: entry.channelModel ?? '',
+          use: entry.use ?? '',
         ),
   ];
   stocks.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
@@ -132,6 +181,9 @@ class _Entry {
     required this.name,
     required this.stage,
     required this.support,
+    required this.type,
+    required this.channelModel,
+    required this.use,
     required this.derivedFrom,
   });
 
@@ -139,6 +191,9 @@ class _Entry {
   final String name;
   String? stage;
   String? support;
+  String? type;
+  String? channelModel;
+  String? use;
   final String? derivedFrom;
 
   StockCategory? get category {

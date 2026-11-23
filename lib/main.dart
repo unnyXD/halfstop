@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'design.dart';
 import 'editor_page.dart';
 
 void main() {
@@ -22,9 +23,9 @@ void main() {
 class HalfstopApp extends StatelessWidget {
   const HalfstopApp({super.key});
 
-  static const Color ink = Color(0xFFEDE6DA);
-  static const Color dim = Color(0xFF8C857A);
-  static const Color amber = Color(0xFFE3A35C);
+  static const Color ink = Spk.label;
+  static const Color dim = Spk.secondaryLabel;
+  static const Color amber = Spk.tint;
 
   @override
   Widget build(BuildContext context) {
@@ -34,11 +35,11 @@ class HalfstopApp extends StatelessWidget {
     ).copyWith(
       primary: amber,
       onPrimary: const Color(0xFF1A1108),
-      surface: const Color(0xFF14120F),
+      surface: Spk.sheet,
       onSurface: ink,
-      surfaceContainerHighest: const Color(0xFF1C1916),
-      outline: const Color(0xFF2A2621),
-      outlineVariant: const Color(0xFF221F1B),
+      surfaceContainerHighest: Spk.cell,
+      outline: Spk.separator,
+      outlineVariant: Spk.separator,
     );
 
     return MaterialApp(
@@ -47,13 +48,45 @@ class HalfstopApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: base,
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFF0A0908),
+        scaffoldBackgroundColor: Spk.background,
         splashFactory: InkSparkle.splashFactory,
         textTheme: _textTheme(base),
         dividerTheme: const DividerThemeData(
-          color: Color(0xFF221F1B),
-          thickness: 1,
-          space: 1,
+          color: Spk.separator,
+          thickness: 0.5,
+          space: 0.5,
+        ),
+        // The iOS slider: a 4pt track and a white thumb that floats over it.
+        // Rows that need a different track still say so locally.
+        sliderTheme: const SliderThemeData(
+          trackHeight: 4,
+          activeTrackColor: Spk.tint,
+          inactiveTrackColor: Spk.sliderTrack,
+          thumbColor: Spk.label,
+          overlayColor: Color(0x1FFF9F0A),
+          thumbShape: RoundSliderThumbShape(
+            enabledThumbRadius: 11,
+            elevation: 2,
+            pressedElevation: 3,
+          ),
+          overlayShape: RoundSliderOverlayShape(overlayRadius: 22),
+          disabledActiveTrackColor: Spk.sliderTrack,
+          disabledInactiveTrackColor: Spk.sliderTrack,
+          disabledThumbColor: Spk.tertiaryLabel,
+        ),
+        // systemGreen, as every iOS switch is, whatever the app's tint.
+        switchTheme: SwitchThemeData(
+          thumbColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Spk.label
+                : const Color(0xFFEBEBF5),
+          ),
+          trackColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? const Color(0xFF34C759)
+                : Spk.cellHighlighted,
+          ),
+          trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
@@ -78,21 +111,26 @@ class HalfstopApp extends StatelessWidget {
           ),
         ),
         snackBarTheme: const SnackBarThemeData(
-          backgroundColor: Color(0xFF1C1916),
+          backgroundColor: Spk.cell,
           contentTextStyle: TextStyle(color: ink),
           behavior: SnackBarBehavior.floating,
         ),
         bottomSheetTheme: const BottomSheetThemeData(
-          backgroundColor: Color(0xFF14120F),
+          backgroundColor: Spk.sheet,
           surfaceTintColor: Colors.transparent,
-          dragHandleColor: Color(0xFF3A342C),
+          dragHandleColor: Spk.tertiaryLabel,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(Spk.sheetRadius),
+            ),
+          ),
         ),
         dialogTheme: const DialogThemeData(
-          backgroundColor: Color(0xFF15130F),
+          backgroundColor: Spk.sheet,
           surfaceTintColor: Colors.transparent,
         ),
         popupMenuTheme: const PopupMenuThemeData(
-          color: Color(0xFF1C1916),
+          color: Spk.cell,
           surfaceTintColor: Colors.transparent,
         ),
       ),
@@ -102,40 +140,49 @@ class HalfstopApp extends StatelessWidget {
 
   /// One scale, tuned for a dark surface: slightly tighter tracking on the
   /// large sizes, tabular figures everywhere a number is compared.
+  /// iOS's type scale, in the system face. Tracking is negative where the size
+  /// is large and near zero where it is small — one fixed letter-spacing for
+  /// every size is how a scale starts looking off.
   TextTheme _textTheme(ColorScheme scheme) {
     return TextTheme(
       titleLarge: const TextStyle(
-        fontFamilyFallback: ['serif'],
-        fontSize: 26,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 4,
-        color: ink,
-        height: 1.1,
-      ),
-      titleMedium: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: ink,
-        letterSpacing: 0.2,
-      ),
-      bodyMedium: TextStyle(fontSize: 14, color: ink, height: 1.35),
-      bodySmall: TextStyle(fontSize: 12.5, color: dim, height: 1.4),
-      labelLarge: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.6,
-        color: ink,
-      ),
-      labelMedium: TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w500,
+        fontSize: 34,
+        fontWeight: FontWeight.w700,
         letterSpacing: 0.4,
+        color: ink,
+        height: 1.15,
+      ),
+      titleMedium: const TextStyle(
+        fontSize: Spk.headlineSize,
+        fontWeight: FontWeight.w600,
+        color: ink,
+        letterSpacing: -0.2,
+      ),
+      bodyMedium: const TextStyle(
+        fontSize: Spk.subheadlineSize,
+        color: ink,
+        height: 1.3,
+        letterSpacing: -0.1,
+      ),
+      bodySmall: const TextStyle(
+        fontSize: Spk.footnoteSize,
+        color: dim,
+        height: 1.35,
+      ),
+      labelLarge: const TextStyle(
+        fontSize: Spk.subheadlineSize,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
+        color: ink,
+      ),
+      labelMedium: const TextStyle(
+        fontSize: Spk.footnoteSize,
+        fontWeight: FontWeight.w400,
         color: dim,
       ),
-      labelSmall: TextStyle(
-        fontSize: 10.5,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.5,
+      labelSmall: const TextStyle(
+        fontSize: Spk.captionSize,
+        fontWeight: FontWeight.w400,
         color: dim,
       ),
     );

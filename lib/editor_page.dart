@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 // `show` keeps dart:typed_data the explicit source of Uint8List.
 import 'package:flutter/services.dart' show HapticFeedback;
 
+import 'design.dart';
 import 'engine_bridge.dart';
 import 'engine_worker.dart';
 import 'exporter.dart';
@@ -20,23 +21,24 @@ import 'photo_settings.dart';
 import 'presets.dart';
 import 'photo_import.dart';
 import 'stock_catalog.dart';
+import 'stock_sheet.dart';
 
-// Darkroom palette: warm black, paper white, safelight amber.
-const Color _kBackground = Color(0xFF0A0908);
-const Color _kSurface = Color(0xFF14120F);
-const Color _kSurfaceHigh = Color(0xFF1C1916);
-const Color _kLine = Color(0xFF221F1B);
-const Color _kLineStrong = Color(0xFF3A342C);
-const Color _kAccent = Color(0xFFE3A35C);
-const Color _kText = Color(0xFFEDE6DA);
-const Color _kTextDim = Color(0xFF8C857A);
+// The system palette, aliased to the names the rest of this file already uses.
+const Color _kBackground = Spk.background;
+const Color _kSurface = Spk.sheet;
+const Color _kSurfaceHigh = Spk.cell;
+const Color _kLine = Spk.separator;
+const Color _kLineStrong = Spk.cellHighlighted;
+const Color _kAccent = Spk.tint;
+const Color _kText = Spk.label;
+const Color _kTextDim = Spk.secondaryLabel;
 
 // Panel geometry: a bar you can see past, and a full sheet. The action bar
 // under it appears only while the sheet is open, so a collapsed panel leaves
 // the picture as much room as possible.
 const double _kPanelExpanded = 380;
 const double _kPanelCollapsed = 72;
-const double _kActionBar = 52;
+const double _kActionBar = 48;
 
 /// 预览档位。注意：这里的 “live / 实时” 是引擎的**低延迟预览**，与 Live Photo
 /// （实况照片）无关。本项目只处理静态 RAW，不涉及任何实况照片能力。
@@ -705,19 +707,17 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     return GestureDetector(
       onTap: _busy ? null : _showPresets,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        width: 38,
+        height: 34,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: _kSurfaceHigh,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _kLine),
+          color: Spk.segmentedTrack,
+          borderRadius: BorderRadius.circular(Spk.controlRadius),
         ),
-        child: Text(
-          '预设',
-          style: theme.textTheme.labelMedium?.copyWith(
-            fontSize: 11,
-            letterSpacing: 0.6,
-            color: _kTextDim,
-          ),
+        child: Icon(
+          Icons.bookmark_border_rounded,
+          size: 19,
+          color: _busy ? Spk.tertiaryLabel : Spk.label,
         ),
       ),
     );
@@ -2505,117 +2505,108 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   Widget _buildHeader(ThemeData theme) {
     final hasImage = _image != null;
     if (!hasImage) {
-      // A two-line lockup: the name, then the latin one tracked out under it.
-      // One line of 20sp letter-spaced type read as a placeholder, not a brand.
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(26, 20, 26, 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '半档',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontSize: 24,
-                height: 1.1,
-                letterSpacing: 7,
-                fontWeight: FontWeight.w500,
-              ),
+      // The library screen's title, set as an iOS large title.
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, 2),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            '半档',
+            style: TextStyle(
+              fontSize: 34,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+              height: 1.15,
+              color: Spk.label,
             ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Container(width: 16, height: 1, color: _kLineStrong),
-                const SizedBox(width: 8),
-                Text(
-                  'HALFSTOP',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 8.5,
-                    letterSpacing: 3.4,
-                    color: _kTextDim,
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       );
     }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 8, 6),
+    return SizedBox(
+      height: 48,
       child: Row(
         children: [
           SizedBox(
-            width: 40,
-            height: 40,
+            width: 52,
+            height: 48,
             child: IconButton(
               tooltip: '关闭照片',
               onPressed: _busy ? null : _closeImage,
-              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16),
-              color: _kText,
-              disabledColor: _kTextDim.withValues(alpha: 0.28),
+              icon: const Icon(Icons.chevron_left_rounded, size: 30),
+              color: _kAccent,
+              disabledColor: Spk.tertiaryLabel,
               padding: EdgeInsets.zero,
             ),
           ),
           const Spacer(),
           _viewToggle(theme),
           const Spacer(),
-          TextButton.icon(
+          TextButton(
             onPressed: _hasSession && !_busy ? _export : null,
-            icon: const Icon(Icons.north_east_rounded, size: 13),
-            label: const Text('导出'),
             style: TextButton.styleFrom(
               foregroundColor: _kAccent,
-              disabledForegroundColor: _kTextDim.withValues(alpha: 0.32),
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              minimumSize: const Size(0, 36),
+              disabledForegroundColor: Spk.tertiaryLabel,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              minimumSize: const Size(0, 44),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: theme.textTheme.labelLarge?.copyWith(
-                fontSize: 12.5,
-                letterSpacing: 0.6,
+              textStyle: const TextStyle(
+                fontSize: Spk.titleSize,
+                fontWeight: FontWeight.w400,
+                letterSpacing: -0.2,
               ),
             ),
+            child: const Text('导出'),
           ),
         ],
       ),
     );
   }
 
-  /// 原图 / 预览 as one pill with two halves, the way the design has it.
+  /// 原图 / 预览 as an iOS segmented control.
   Widget _viewToggle(ThemeData theme) {
+    final enabled = _image != null;
+
     Widget half(String label, bool selected, VoidCallback? onTap) {
       return GestureDetector(
-        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        onTap: enabled ? onTap : null,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+          curve: Curves.easeOut,
+          height: 28,
+          width: 62,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF35322E) : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
+            color: selected ? Spk.segmentedSelected : Colors.transparent,
+            borderRadius: BorderRadius.circular(7),
           ),
           child: Text(
             label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontSize: 12.5,
-              color: selected ? _kText : _kTextDim,
+            style: TextStyle(
+              fontSize: Spk.footnoteSize,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: enabled
+                  ? (selected ? Spk.label : Spk.label.withValues(alpha: 0.66))
+                  : Spk.tertiaryLabel,
+              letterSpacing: -0.1,
             ),
           ),
         ),
       );
     }
 
-    final enabled = _image != null;
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: _kSurfaceHigh,
-        borderRadius: BorderRadius.circular(10),
+        color: Spk.segmentedTrack,
+        borderRadius: BorderRadius.circular(Spk.controlRadius),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          half('原图', _showingSource, enabled ? _peekSource : null),
-          half('预览', !_showingSource, enabled ? _endPeek : null),
+          half('原图', _showingSource, _peekSource),
+          half('预览', !_showingSource, _endPeek),
         ],
       ),
     );
@@ -2625,14 +2616,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     final image = _showingSource ? _sourceImage : _image;
     final preview = Container(
       width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF0B0A09), Color(0xFF15120F), _kBackground],
-          stops: [0.0, 0.45, 1.0],
-        ),
-      ),
+      decoration: const BoxDecoration(color: Spk.background),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -2643,7 +2627,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
             // copy of the photo, which showed up as a coloured band above the
             // frame — this has no picture in it, so nothing can bleed.
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
+              padding: const EdgeInsets.fromLTRB(0, 0, 0, 2),
               child: LayoutBuilder(
                 builder: (context, box) {
                   const caption = 26.0;
@@ -2924,11 +2908,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   /// The picture, and nothing else. Every control lives outside the frame.
   Widget _photoFrame(ui.Image image) {
     return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF050403),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _kLine),
-      ),
+      decoration: const BoxDecoration(color: Spk.background),
       clipBehavior: Clip.antiAlias,
       child: CustomPaint(
         painter: _PreviewPainter(
@@ -3076,7 +3056,6 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                     caption: 'JPEG / PNG / WebP',
                     enabled: !_busy && !_booting,
                     onTap: _importPhoto,
-                    filled: true,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -3094,39 +3073,34 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
             ),
             if (_cached.isNotEmpty) ...[
               const SizedBox(height: 26),
-              Stack(
-                alignment: Alignment.center,
+              Row(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(width: 14, height: 1, color: _kLineStrong),
-                      const SizedBox(width: 10),
-                      Text(
-                        '最近导入',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          letterSpacing: 1.6,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(width: 14, height: 1, color: _kLineStrong),
-                    ],
+                  const Text(
+                    '最近导入',
+                    style: TextStyle(
+                      fontSize: Spk.footnoteSize,
+                      color: Spk.secondaryLabel,
+                      letterSpacing: -0.1,
+                    ),
                   ),
+                  const Spacer(),
                   if (!_selecting && !_batchRunning)
-                    Positioned(
-                      right: 0,
-                      child: GestureDetector(
-                        onTap: _busy
-                            ? null
-                            : () => setState(() {
-                                  _selecting = true;
-                                  _selected.clear();
-                                }),
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _busy
+                          ? null
+                          : () => setState(() {
+                                _selecting = true;
+                                _selected.clear();
+                              }),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 4),
                         child: Text(
                           '选择',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontSize: 11,
-                            color: _kAccent,
+                          style: TextStyle(
+                            fontSize: Spk.footnoteSize,
+                            color: Spk.tint,
+                            letterSpacing: -0.1,
                           ),
                         ),
                       ),
@@ -3264,6 +3238,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     );
   }
 
+  /// One import route, as an iOS cell: an icon, a title, and what it takes.
   Widget _entryCard(
     ThemeData theme, {
     required IconData icon,
@@ -3271,41 +3246,42 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     required String caption,
     required bool enabled,
     required VoidCallback onTap,
-    bool filled = false,
   }) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: enabled ? onTap : null,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
-        decoration: BoxDecoration(
-          color: filled ? _kAccent.withValues(alpha: 0.12) : _kSurfaceHigh,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: filled ? _kAccent.withValues(alpha: 0.45) : _kLineStrong,
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              icon,
-              size: 22,
-              color: enabled ? (filled ? _kAccent : _kText) : _kTextDim,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              style: theme.textTheme.labelLarge?.copyWith(fontSize: 12.5),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              caption,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 9,
-                letterSpacing: 0.2,
+    return Material(
+      color: Spk.cell,
+      borderRadius: BorderRadius.circular(Spk.cardRadius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
+          child: Column(
+            children: [
+              Icon(
+                icon,
+                size: 24,
+                color: enabled ? _kAccent : Spk.tertiaryLabel,
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: Spk.subheadlineSize,
+                  fontWeight: FontWeight.w600,
+                  color: enabled ? Spk.label : Spk.tertiaryLabel,
+                  letterSpacing: -0.1,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                caption,
+                style: const TextStyle(
+                  fontSize: Spk.captionSize,
+                  color: Spk.secondaryLabel,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -3347,11 +3323,14 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       height: _panelExpanded ? _kPanelExpanded : _kPanelCollapsed,
       decoration: const BoxDecoration(
         color: _kSurface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        border: Border(top: BorderSide(color: _kLine)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Spk.sheetRadius),
+        ),
       ),
       child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(Spk.sheetRadius),
+        ),
         // The body is always laid out at full height and merely clipped, so
         // collapsing costs no relayout of the sliders underneath.
         child: OverflowBox(
@@ -3383,13 +3362,15 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
         if (_panelLayer == _PanelLayer.color) _histogramStrip(theme),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.only(top: 2, bottom: 10),
-            children: switch (_panelLayer) {
-              _PanelLayer.exposure => _exposureSliders(theme, canRender),
-              _PanelLayer.grain => _grainSliders(theme, canRender),
-              _PanelLayer.color => _colorSliders(theme, canRender),
-              _PanelLayer.frame => _frameControls(theme, canRender),
-            },
+            padding: const EdgeInsets.only(top: 2, bottom: 16),
+            children: _grouped(
+              switch (_panelLayer) {
+                _PanelLayer.exposure => _exposureSliders(theme, canRender),
+                _PanelLayer.grain => _grainSliders(theme, canRender),
+                _PanelLayer.color => _colorSliders(theme, canRender),
+                _PanelLayer.frame => _frameControls(theme, canRender),
+              },
+            ),
           ),
         ),
       ],
@@ -3456,214 +3437,198 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   Widget _buildFilmRow(ThemeData theme) {
     final enabled = !_busy && _stocks.isNotEmpty;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 4),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(11),
-        onTap: enabled ? () => _showStockSheet(film: true) : null,
-        onLongPress: enabled ? () => _showStockSheet(film: false) : null,
-        child: Container(
-          height: 54,
-          padding: const EdgeInsets.fromLTRB(9, 0, 8, 0),
-          decoration: BoxDecoration(
-            color: _kSurfaceHigh,
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: _kLine),
-          ),
-          child: Row(
-            children: [
-              // The box of the film that is loaded, not a generic mark: it is
-              // the same picture the picker shows, so the strip says which
-              // stock is in the camera at a glance.
-              SizedBox(
-                width: 38,
-                height: 46,
-                child: _currentFilm == null
-                    ? Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0F0E0C),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: _kLineStrong),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+      child: Material(
+        color: _kSurfaceHigh,
+        borderRadius: BorderRadius.circular(Spk.cardRadius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: enabled ? () => _showStockSheet(film: true) : null,
+          onLongPress: enabled ? () => _showStockSheet(film: false) : null,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 34,
+                  height: 42,
+                  child: _currentFilm == null
+                      ? Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Spk.background,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const CustomPaint(painter: _FrameMarkPainter()),
+                        )
+                      : _stockGlyph(
+                          theme,
+                          _currentFilm!,
+                          width: 34,
+                          height: 42,
                         ),
-                        child: const CustomPaint(painter: _FrameMarkPainter()),
-                      )
-                    : _stockGlyph(theme, _currentFilm!, width: 38, height: 46),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _stocks.isEmpty ? '未找到 profile' : _stockName(_film),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: _kText,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '相纸 · ${_stockName(_paper)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 10,
-                        color: _kTextDim,
-                      ),
-                    ),
-                  ],
                 ),
-              ),
-              Text(
-                _format?.label ?? '原比例',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 10.5,
-                  color: _kTextDim,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _stocks.isEmpty ? '未找到 profile' : _stockName(_film),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: Spk.subheadlineSize,
+                          fontWeight: FontWeight.w600,
+                          color: Spk.label,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '相纸 · ${_stockName(_paper)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: Spk.captionSize,
+                          color: Spk.secondaryLabel,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 17,
-                color: _kTextDim,
-              ),
-            ],
+                const SizedBox(width: 8),
+                Text(
+                  _format?.label ?? '原比例',
+                  style: const TextStyle(
+                    fontSize: Spk.subheadlineSize,
+                    color: Spk.secondaryLabel,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: Spk.tertiaryLabel,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// Undo, redo, compare, close. Only while the sheet is open.
-  Widget _buildActionBar(ThemeData theme) {
-    final canEdit = _hasSession && !_busy && _image != null;
-    return Container(
-      height: _kActionBar,
-      decoration: const BoxDecoration(
-        color: _kSurface,
-        border: Border(top: BorderSide(color: _kLine)),
-      ),
+  /// Marks a section in a layer's flat list. The panel turns everything
+  /// between two of these into one inset card, so a page is written as rows
+  /// and grouped at the point it is drawn.
+  Widget _sectionHeader(
+    ThemeData theme,
+    String label, {
+    VoidCallback? onReset,
+  }) {
+    return _SectionMark(label, onReset: onReset);
+  }
+
+  Widget _headerBlock(String title, VoidCallback? onReset) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 18, 24, 7),
       child: Row(
         children: [
-          _barAction(
-            theme,
-            icon: Icons.undo_rounded,
-            label: '撤销',
-            enabled: canEdit && _history.isNotEmpty,
-            onTap: _undo,
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: Spk.footnoteSize,
+                color: Spk.secondaryLabel,
+                letterSpacing: -0.1,
+              ),
+            ),
           ),
-          _barDivider(),
-          _barAction(
-            theme,
-            icon: Icons.redo_rounded,
-            label: '重做',
-            enabled: canEdit && _redoHistory.isNotEmpty,
-            onTap: _redo,
-          ),
-          _barDivider(),
-          _barAction(
-            theme,
-            icon: Icons.compare_arrows_rounded,
-            label: '对比',
-            enabled: _image != null && !_busy,
-            active: _showingSource,
-            onTap: () => _showingSource ? _endPeek() : unawaited(_peekSource()),
-          ),
-          _barDivider(),
-          _barAction(
-            theme,
-            icon: Icons.add_photo_alternate_outlined,
-            label: '导入',
-            enabled: !_busy && !_booting,
-            onTap: _import,
-          ),
-          _barDivider(),
-          _barAction(
-            theme,
-            icon: Icons.close_rounded,
-            label: '关闭',
-            enabled: _image != null && !_busy,
-            onTap: _closeImage,
-          ),
+          if (onReset != null)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onReset,
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Text(
+                  '重置',
+                  style: TextStyle(fontSize: Spk.footnoteSize, color: Spk.tint),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _barAction(
-    ThemeData theme, {
-    required IconData icon,
-    required String label,
-    required bool enabled,
-    required VoidCallback onTap,
-    bool active = false,
-  }) {
-    final color = !enabled
-        ? _kTextDim.withValues(alpha: 0.3)
-        : (active ? _kAccent : _kTextDim);
-    return Expanded(
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 17, color: color),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 9.5,
-                letterSpacing: 0.3,
-                color: color,
-              ),
-            ),
-          ],
+  Widget _noteBlock(String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 7, 32, 0),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: Spk.captionSize,
+          color: Spk.secondaryLabel,
+          height: 1.35,
         ),
       ),
     );
   }
 
-  Widget _barDivider() => Container(width: 1, height: 22, color: _kLine);
+  /// Groups a layer's rows into iOS inset cards: a caption, then the rows that
+  /// follow it in one rounded cell with hairlines between them.
+  List<Widget> _grouped(List<Widget> items) {
+    final blocks = <Widget>[];
+    var rows = <Widget>[];
 
-  /// The bar you grab. Tall enough to hit with a thumb, and it accepts a flick
-  /// in either direction so the panel opens the way a sheet should.
-  Widget _buildGrip() {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => _setPanelExpanded(!_panelExpanded),
-      onVerticalDragStart: (_) => _panelDrag = 0,
-      onVerticalDragUpdate: (details) => _panelDrag += details.delta.dy,
-      onVerticalDragEnd: (details) {
-        final velocity = details.primaryVelocity ?? 0;
-        if (velocity < -160 || _panelDrag < -18) {
-          _setPanelExpanded(true);
-        } else if (velocity > 160 || _panelDrag > 18) {
-          _setPanelExpanded(false);
-        }
-        _panelDrag = 0;
-      },
-      child: SizedBox(
-        height: 24,
-        child: Center(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            width: _panelExpanded ? 34 : 46,
-            height: 3,
-            decoration: BoxDecoration(
-              color: _kLineStrong,
-              borderRadius: BorderRadius.circular(2),
-            ),
+    void closeCard() {
+      if (rows.isEmpty) return;
+      blocks.add(
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: Spk.inset),
+          decoration: BoxDecoration(
+            color: _kSurfaceHigh,
+            borderRadius: BorderRadius.circular(Spk.cardRadius),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0)
+                  const Divider(
+                    height: 0.5,
+                    thickness: 0.5,
+                    indent: Spk.inset,
+                    color: Spk.separator,
+                  ),
+                rows[i],
+              ],
+            ],
           ),
         ),
-      ),
-    );
+      );
+      rows = <Widget>[];
+    }
+
+    for (final item in items) {
+      if (item is _SectionMark) {
+        closeCard();
+        blocks.add(_headerBlock(item.title, item.onReset));
+        continue;
+      }
+      if (item is _NoteMark) {
+        closeCard();
+        blocks.add(_noteBlock(item.text));
+        continue;
+      }
+      rows.add(item);
+    }
+    closeCard();
+    return blocks;
   }
 
-  /// Collapsed: what is loaded, and nothing else. Tapping anywhere opens.
   Widget _buildCollapsedBar(ThemeData theme) {
     final has = _image != null;
     final label = has
@@ -3713,79 +3678,81 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     );
   }
 
-  void _setPanelExpanded(bool value, {bool haptic = true}) {
-    if (_panelExpanded == value) return;
-    if (haptic) unawaited(HapticFeedback.selectionClick());
-    setState(() => _panelExpanded = value);
-  }
-
-  /// Text tabs with an amber underline, exactly like the design. Only the
-  /// groups this engine actually has are listed.
-  Widget _buildTabs(ThemeData theme) {
-    const labels = {
-      _PanelLayer.exposure: '曝光',
-      _PanelLayer.grain: '颗粒',
-      _PanelLayer.color: '调色',
-      _PanelLayer.frame: '画幅',
-    };
-    return SizedBox(
-      height: 44,
-      child: Stack(
+  Widget _buildActionBar(ThemeData theme) {
+    final canEdit = _hasSession && !_busy && _image != null;
+    return Container(
+      height: _kActionBar,
+      decoration: const BoxDecoration(
+        color: _kSurface,
+        border: Border(top: BorderSide(color: Spk.separator, width: 0.5)),
+      ),
+      child: Row(
         children: [
-          ListView(
-            scrollDirection: Axis.horizontal,
-            // Room on the right for the preset button, which rides on top.
-            padding: const EdgeInsets.only(left: 6, right: 66),
-            children: [
-              for (final entry in labels.entries)
-                _tab(theme, entry.key, entry.value),
-            ],
+          _barAction(
+            theme,
+            icon: Icons.undo_rounded,
+            label: '撤销',
+            enabled: canEdit && _history.isNotEmpty,
+            onTap: _undo,
           ),
-          const Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Divider(height: 1, thickness: 1, color: _kLine),
+          _barAction(
+            theme,
+            icon: Icons.redo_rounded,
+            label: '重做',
+            enabled: canEdit && _redoHistory.isNotEmpty,
+            onTap: _redo,
           ),
-          Positioned(
-            right: 6,
-            top: 0,
-            bottom: 1,
-            child: Center(child: _presetButton(theme)),
+          _barAction(
+            theme,
+            icon: Icons.compare_arrows_rounded,
+            label: '对比',
+            enabled: _image != null && !_busy,
+            active: _showingSource,
+            onTap: () => _showingSource ? _endPeek() : unawaited(_peekSource()),
+          ),
+          _barAction(
+            theme,
+            icon: Icons.add_photo_alternate_outlined,
+            label: '导入',
+            enabled: !_busy && !_booting,
+            onTap: _import,
+          ),
+          _barAction(
+            theme,
+            icon: Icons.close_rounded,
+            label: '关闭',
+            enabled: _image != null && !_busy,
+            onTap: _closeImage,
           ),
         ],
       ),
     );
   }
 
-  Widget _tab(ThemeData theme, _PanelLayer layer, String label) {
-    final selected = _panelLayer == layer;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => setState(() => _panelLayer = layer),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+  /// One toolbar item: icon over a small label, the way an iOS photo tool
+  /// arranges its bottom bar.
+  Widget _barAction(
+    ThemeData theme, {
+    required IconData icon,
+    required String label,
+    required bool enabled,
+    required VoidCallback onTap,
+    bool active = false,
+  }) {
+    final color = !enabled
+        ? Spk.tertiaryLabel
+        : (active ? _kAccent : Spk.label);
+    return Expanded(
+      child: InkWell(
+        onTap: enabled ? onTap : null,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            Icon(icon, size: 22, color: color),
+            const SizedBox(height: 2),
             Text(
               label,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontSize: 12.5,
-                letterSpacing: 0.4,
-                color: selected ? _kText : _kTextDim,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 6),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              height: 2,
-              width: selected ? 22 : 0,
-              decoration: BoxDecoration(
-                color: _kAccent,
-                borderRadius: BorderRadius.circular(1),
-              ),
+              style: TextStyle(fontSize: 10, letterSpacing: 0, color: color),
             ),
           ],
         ),
@@ -3793,9 +3760,116 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     );
   }
 
-  /// The meter: how the frame currently sits, and a one-tap fix. It updates
-  /// with every rendered frame, so changing the film or the strength moves the
-  /// numbers while you watch.
+  Widget _buildGrip() {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _setPanelExpanded(!_panelExpanded),
+      onVerticalDragStart: (_) => _panelDrag = 0,
+      onVerticalDragUpdate: (details) => _panelDrag += details.delta.dy,
+      onVerticalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        if (velocity < -160 || _panelDrag < -18) {
+          _setPanelExpanded(true);
+        } else if (velocity > 160 || _panelDrag > 18) {
+          _setPanelExpanded(false);
+        }
+        _panelDrag = 0;
+      },
+      child: SizedBox(
+        height: 24,
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            width: 36,
+            height: 5,
+            decoration: BoxDecoration(
+              color: _kTextDim.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(2.5),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _setPanelExpanded(bool value, {bool haptic = true}) {
+    if (_panelExpanded == value) return;
+    if (haptic) unawaited(HapticFeedback.selectionClick());
+    setState(() => _panelExpanded = value);
+  }
+
+  /// The four pages as one iOS segmented control, with the preset list beside
+  /// it as a toolbar item rather than a fifth tab.
+  Widget _buildTabs(ThemeData theme) {
+    const entries = [
+      (_PanelLayer.exposure, '曝光'),
+      (_PanelLayer.grain, '颗粒'),
+      (_PanelLayer.color, '调色'),
+      (_PanelLayer.frame, '画幅'),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: Spk.segmentedTrack,
+                borderRadius: BorderRadius.circular(Spk.controlRadius),
+              ),
+              child: Row(
+                children: [
+                  for (final (layer, label) in entries)
+                    Expanded(child: _segment(layer, label)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _presetButton(theme),
+        ],
+      ),
+    );
+  }
+
+  Widget _segment(_PanelLayer layer, String label) {
+    final selected = _panelLayer == layer;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _panelLayer = layer),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        height: 30,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? Spk.segmentedSelected : Colors.transparent,
+          borderRadius: BorderRadius.circular(7),
+          boxShadow: selected
+              ? const [
+                  BoxShadow(
+                    color: Color(0x2E000000),
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: Spk.footnoteSize,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? Spk.label : Spk.label.withValues(alpha: 0.66),
+            letterSpacing: -0.1,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _meterStrip(ThemeData theme, bool canRender) {
     final meter = _metering;
     final ready = canRender && !meter.isEmpty;
@@ -3831,10 +3905,10 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                   : '等待画面…',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 10.5,
-                color: _kTextDim,
-                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              style: const TextStyle(
+                fontSize: Spk.footnoteSize,
+                color: Spk.secondaryLabel,
+                fontFeatures: [ui.FontFeature.tabularFigures()],
               ),
             ),
           ),
@@ -3847,9 +3921,8 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: _kAccent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: _kAccent.withValues(alpha: 0.5)),
+                  color: _kAccent.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -3886,42 +3959,6 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     );
   }
 
-  /// Section label with its own reset, the way the design groups controls.
-  Widget _sectionHeader(
-    ThemeData theme,
-    String label, {
-    VoidCallback? onReset,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 8, 0),
-      child: Row(
-        children: [
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontSize: 9.5,
-              letterSpacing: 2.2,
-              color: _kTextDim.withValues(alpha: 0.75),
-            ),
-          ),
-          const Spacer(),
-          if (onReset != null)
-            TextButton(
-              onPressed: onReset,
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                foregroundColor: _kTextDim,
-                minimumSize: const Size(44, 28),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                textStyle: theme.textTheme.labelSmall?.copyWith(fontSize: 11),
-              ),
-              child: const Text('重置'),
-            ),
-        ],
-      ),
-    );
-  }
-
   /// The frame page: gate, rebate, date back. Every control here re-develops
   /// the negative, which is why they commit on change instead of on drag.
   Widget _orientPill(
@@ -3935,19 +3972,20 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       onTap: enabled ? onTap : null,
       child: Container(
         margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? _kAccent.withValues(alpha: 0.16) : _kSurfaceHigh,
+          color: active ? _kAccent : Spk.cellHighlighted,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: active ? _kAccent : _kLine),
         ),
         child: Text(
           label,
-          style: theme.textTheme.labelMedium?.copyWith(
-            fontSize: 11.5,
-            color: enabled
-                ? (active ? _kAccent : _kTextDim)
-                : _kTextDim.withValues(alpha: 0.45),
+          style: TextStyle(
+            fontSize: Spk.footnoteSize,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+            letterSpacing: -0.1,
+            color: !enabled
+                ? Spk.tertiaryLabel
+                : (active ? Spk.background : Spk.label),
           ),
         ),
       ),
@@ -4597,17 +4635,31 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     required ValueChanged<bool> onChanged,
   }) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+      padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: theme.textTheme.bodyMedium),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: Spk.subheadlineSize,
+                    color: enabled
+                        ? _kText
+                        : _kTextDim.withValues(alpha: 0.4),
+                    letterSpacing: -0.1,
+                  ),
+                ),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: theme.textTheme.labelSmall?.copyWith(color: _kTextDim),
+                  style: const TextStyle(
+                    fontSize: Spk.captionSize,
+                    color: Spk.secondaryLabel,
+                    height: 1.3,
+                  ),
                 ),
               ],
             ),
@@ -4615,21 +4667,6 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           Switch(
             value: value,
             onChanged: enabled ? onChanged : null,
-            // Explicit colours in both states: the default off-state thumb
-            // takes the seed colour and reads as "on" at a glance.
-            thumbColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected)
-                  ? const Color(0xFF20160A)
-                  : const Color(0xFF8A909B),
-            ),
-            trackColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.selected)
-                  ? _kAccent
-                  : const Color(0xFF2A2E37),
-            ),
-            trackOutlineColor: WidgetStatePropertyAll(
-              value ? Colors.transparent : const Color(0xFF3A3F49),
-            ),
           ),
         ],
       ),
@@ -4650,10 +4687,14 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
       child: Row(
         children: [
           SizedBox(
-            width: 54,
+            width: 66,
             child: Text(
               label,
-              style: theme.textTheme.bodySmall?.copyWith(color: _kTextDim),
+              style: const TextStyle(
+                fontSize: Spk.subheadlineSize,
+                color: _kText,
+                letterSpacing: -0.1,
+              ),
             ),
           ),
           Expanded(
@@ -4664,17 +4705,21 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
                   ChoiceChip(
                     label: Text(
                       labels[i],
-                      style: const TextStyle(fontSize: 11),
+                      style: TextStyle(
+                        fontSize: Spk.footnoteSize,
+                        letterSpacing: -0.1,
+                        color: selected == values[i]
+                            ? Spk.background
+                            : _kText,
+                      ),
                     ),
                     selected: selected == values[i],
                     showCheckmark: false,
                     visualDensity: VisualDensity.compact,
-                    selectedColor: _kAccent.withValues(alpha: 0.2),
-                    labelStyle: TextStyle(
-                      color: selected == values[i]
-                          ? _kAccent
-                          : theme.colorScheme.onSurface,
-                    ),
+                    backgroundColor: Spk.cellHighlighted,
+                    selectedColor: _kAccent,
+                    side: BorderSide.none,
+                    shape: const StadiumBorder(),
                     onSelected: enabled ? (_) => onChanged(values[i]) : null,
                   ),
               ],
@@ -4685,19 +4730,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _caption(ThemeData theme, String text) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 3, 16, 0),
-      child: Text(
-        text,
-        style: theme.textTheme.labelSmall?.copyWith(
-          fontSize: 10.5,
-          height: 1.5,
-          color: _kTextDim.withValues(alpha: 0.8),
-        ),
-      ),
-    );
-  }
+  Widget _caption(ThemeData theme, String text) => _NoteMark(text);
 
   Widget _tapRow(
     ThemeData theme,
@@ -4709,18 +4742,33 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     return InkWell(
       onTap: enabled ? onTap : null,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Row(
           children: [
-            SizedBox(
-              width: 54,
+            Expanded(
               child: Text(
                 label,
-                style: theme.textTheme.bodySmall?.copyWith(color: _kTextDim),
+                style: TextStyle(
+                  fontSize: Spk.subheadlineSize,
+                  color: enabled ? _kText : _kTextDim.withValues(alpha: 0.4),
+                  letterSpacing: -0.1,
+                ),
               ),
             ),
-            Expanded(child: Text(value, style: theme.textTheme.bodyMedium)),
-            const Icon(Icons.edit_outlined, size: 16, color: _kTextDim),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: Spk.subheadlineSize,
+                color: Spk.secondaryLabel,
+                letterSpacing: -0.1,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: Spk.tertiaryLabel,
+            ),
           ],
         ),
       ),
@@ -4754,22 +4802,19 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
             },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: selected
-              ? _kAccent.withValues(alpha: 0.14)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected ? _kAccent.withValues(alpha: 0.55) : _kLineStrong,
-          ),
+          color: selected ? _kAccent : Spk.cellHighlighted,
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
           label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            fontSize: 10.5,
-            letterSpacing: 0.4,
-            color: selected ? _kAccent : _kTextDim,
+          style: TextStyle(
+            fontSize: Spk.footnoteSize,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            letterSpacing: -0.1,
+            color: selected ? Spk.background : Spk.label,
           ),
         ),
       ),
@@ -5760,129 +5805,18 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   /// targets, so the switch lives here — 胶片 on one side, 相纸 / 印片 on the
   /// other. Long-pressing the row still jumps straight to the paper side.
   Future<void> _showStockSheet({bool film = true}) async {
-    var showFilm = film;
-
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: _kSurface,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          final theme = Theme.of(context);
-          final current = showFilm ? _film : _paper;
-          final grouped = groupStocks(
-            _stocks.where(
-              (stock) => showFilm ? stock.isFilm : stock.isPrintStock,
-            ),
-          );
-          return DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.72,
-            maxChildSize: 0.92,
-            builder: (context, controller) => ListView(
-              controller: controller,
-              padding: const EdgeInsets.only(bottom: 28),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                  child: Row(
-                    children: [
-                      _sheetSwitch(
-                        theme,
-                        '胶片',
-                        showFilm,
-                        () => setSheetState(() => showFilm = true),
-                      ),
-                      const SizedBox(width: 8),
-                      _sheetSwitch(
-                        theme,
-                        '相纸 / 印片',
-                        !showFilm,
-                        () => setSheetState(() => showFilm = false),
-                      ),
-                    ],
-                  ),
-                ),
-                for (final entry in grouped.entries) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          entry.key.label,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: _kAccent,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            entry.key.hint,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: _kTextDim,
-                              fontSize: 10,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${entry.value.length}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: _kTextDim,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  for (final stock in entry.value)
-                    Padding(
-                      // The boxes are 54 tall, so a dense row leaves them
-                      // touching; a few pixels of air between them is the
-                      // difference between a list and a wall.
-                      padding: const EdgeInsets.symmetric(vertical: 5),
-                      child: ListTile(
-                        dense: false,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                        ),
-                        leading: _stockGlyph(theme, stock),
-                        title: Text(
-                          stock.name,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                        // A print LUT is baked against one film; say which, so
-                        // the fast switch is not a mystery when it does not fire.
-                        subtitle: !showFilm && _printLuts[stock.id] is Map
-                            ? Text(
-                                '印片 LUT · 配 ${_stockName((_printLuts[stock.id] as Map)['paired_film'] as String? ?? '')}',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  fontSize: 10,
-                                  color: _kTextDim,
-                                ),
-                              )
-                            : null,
-                        trailing: stock.id == current
-                            ? const Icon(
-                                Icons.check_rounded,
-                                size: 18,
-                                color: _kAccent,
-                              )
-                            : null,
-                        onTap: () => Navigator.of(context).pop(stock.id),
-                      ),
-                    ),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
+    final picked = await StockSheet.show(
+      context,
+      stocks: _stocks,
+      selectedId: film ? _film : _paper,
+      showFilm: film,
+      printLuts: _printLuts,
+      nameOf: _stockName,
+      glyphOf: (stock, width) =>
+          _stockGlyph(Theme.of(context), stock, width: width),
     );
 
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     Stock? stock;
     for (final candidate in _stocks) {
       if (candidate.id == picked) {
@@ -5900,37 +5834,6 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     }
   }
 
-  Widget _sheetSwitch(
-    ThemeData theme,
-    String label,
-    bool selected,
-    VoidCallback onTap,
-  ) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected
-              ? _kAccent.withValues(alpha: 0.14)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected ? _kAccent.withValues(alpha: 0.55) : _kLineStrong,
-          ),
-        ),
-        child: Text(
-          label,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: selected ? _kAccent : _kTextDim,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _sliderRow(
     ThemeData theme, {
     required String label,
@@ -5943,8 +5846,9 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
     ValueChanged<double>? onChangeStart,
     ValueChanged<double>? onChangeEnd,
   }) {
+    final ink = enabled ? _kText : _kTextDim.withValues(alpha: 0.4);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 9, 16, 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -5953,61 +5857,34 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
               Expanded(
                 child: Text(
                   label,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 13,
-                    color: enabled ? _kText : _kTextDim.withValues(alpha: 0.45),
+                  style: TextStyle(
+                    fontSize: Spk.subheadlineSize,
+                    color: ink,
+                    letterSpacing: -0.1,
                   ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(9, 5, 7, 5),
-                decoration: BoxDecoration(
-                  color: _kSurfaceHigh,
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: _kLine),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      valueLabel,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 11.5,
-                        letterSpacing: 0,
-                        color: enabled
-                            ? _kText
-                            : _kTextDim.withValues(alpha: 0.45),
-                        fontFeatures: const [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
+              const SizedBox(width: 12),
+              Text(
+                valueLabel,
+                style: TextStyle(
+                  fontSize: Spk.subheadlineSize,
+                  color: ink,
+                  letterSpacing: -0.1,
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
                 ),
               ),
             ],
           ),
           SizedBox(
-            height: 36,
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 2,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                activeTrackColor: _kAccent,
-                inactiveTrackColor: _kLineStrong,
-                disabledActiveTrackColor: _kLine,
-                disabledInactiveTrackColor: _kLine,
-                thumbColor: const Color(0xFFF1EAE0),
-                disabledThumbColor: _kLineStrong,
-                overlayColor: _kAccent.withValues(alpha: 0.12),
-              ),
-              child: Slider(
-                value: value.clamp(min, max),
-                min: min,
-                max: max,
-                onChanged: enabled ? onChanged : null,
-                onChangeStart: enabled ? onChangeStart : null,
-                onChangeEnd: enabled ? onChangeEnd : null,
-              ),
+            height: 30,
+            child: Slider(
+              value: value.clamp(min, max),
+              min: min,
+              max: max,
+              onChanged: enabled ? onChanged : null,
+              onChangeStart: enabled ? onChangeStart : null,
+              onChangeEnd: enabled ? onChangeEnd : null,
             ),
           ),
         ],
@@ -6273,6 +6150,28 @@ class _PreviewPainter extends CustomPainter {
 
 /// One undo step: every user-editable value at the moment a gesture started.
 /// The colours of one stock's packaging, as far as a 44 x 54 box can say.
+/// A caption that starts a new card. Never drawn itself: the panel reads it
+/// and emits [_EditorPageState._headerBlock].
+class _SectionMark extends StatelessWidget {
+  const _SectionMark(this.title, {this.onReset});
+
+  final String title;
+  final VoidCallback? onReset;
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
+/// Explanatory text that sits outside the card, the way iOS footnotes do.
+class _NoteMark extends StatelessWidget {
+  const _NoteMark(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
+
 class _BoxStyle {
   const _BoxStyle({
     required this.brand,

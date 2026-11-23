@@ -74,3 +74,6 @@ third_party/spektrafilm/engine/resources/vulkan/
 /testdata/
 /android/build/
 /AGENTS.md
+
+# Session scratch: screenshots and recovered copies
+.workbuddy/
