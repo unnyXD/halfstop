@@ -84,6 +84,8 @@ adb install -r build\app\outputs\flutter-apk\app-release.apk
 
 调试用 `flutter run --release`。单元测试用 `flutter test`。
 
+新机器从零搭环境、改引擎、发版的流程见 [docs/DEV.md](docs/DEV.md)。
+
 ## 架构
 
 ```
